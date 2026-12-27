@@ -81,9 +81,9 @@ What the numbers tell us:
 | `conversation_id` | text, partition key | All messages of one chat are stored and read together |
 | `seq` | number, sort key | The order within the chat; "everything after seq 41" is one fast read |
 | `msg_id` | text | The id receipts and inboxes point to |
-| `sender_id` | text | Who sent it, to show and to send receipts back |
+| `sender_id` | text | Who sent it: shown in the chat, and where receipts go back to |
 | `body` | bytes (encrypted) | The message, which the server can't read |
-| `client_msg_id` | text | The sender's own id, to spot a message sent twice |
+| `client_msg_id` | text | The id the sender's phone made up; with `sender_id`, spots a message sent twice |
 | `sent_at` | timestamp | Shown in the chat; moving old messages to the archive |
 
 ### Per-conversation or per-user?
