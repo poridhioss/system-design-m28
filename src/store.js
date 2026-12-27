@@ -2,12 +2,14 @@
 //
 //   seq:<conversation>          the last number given out in a conversation (1, 2, 3, ...)
 //   msg:<msgId>                 one message, stored once
+//   dedup:<user>:<clientMsgId>  the msgId this user's message already got, to spot a repeat
 //   inbox:<user>                ids this user's phone has not confirmed yet, oldest first
 //   read:<conversation>:<user>  how far this user has read
 const Redis = require("ioredis");
 const redis = new Redis(process.env.REDIS_URL || "redis://localhost:6379");
 
 const INBOX_TTL_SECONDS = 30 * 24 * 3600; // an inbox nobody collects is removed after 30 days
+const DEDUP_TTL_SECONDS = 24 * 3600;      // a phone gives up re-sending long before this
 
 // alice → bob and bob → alice are the same conversation: "alice:bob"
 const conversationOf = (a, b) => [a, b].sort().join(":");
@@ -15,7 +17,18 @@ const conversationOf = (a, b) => [a, b].sort().join(":");
 // ---- Messages ---------------------------------------------------------------------------
 async function saveMessage({ from, to, text, clientMsgId }) {
   const conversation = conversationOf(from, to);
-  const msgId = `m${await redis.incr("next:msg")}`;
+  const dedupKey = `dedup:${from}:${clientMsgId}`;
+  let msgId = `m${await redis.incr("next:msg")}`;
+
+  // NX = only if the key doesn't exist yet. So the first try saves its msgId, and a repeat finds it.
+  const isFirst = await redis.set(dedupKey, msgId, "EX", DEDUP_TTL_SECONDS, "NX");
+  if (!isFirst) {
+    msgId = await redis.get(dedupKey);
+    const storedSeq = await redis.hget(`msg:${msgId}`, "seq");
+    if (storedSeq) return { msgId, seq: Number(storedSeq), repeat: true };
+    // No seq: the server stopped before it stored the first try. Store it now.
+  }
+
   const seq = await redis.incr(`seq:${conversation}`);
   await redis.multi() // both or neither: a stored message is always in the inbox
     .hset(`msg:${msgId}`, { conversation, seq, from, to, text, clientMsgId, sentAt: Date.now() })

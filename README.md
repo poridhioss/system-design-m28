@@ -1,10 +1,10 @@
-# system-design-m28: Lab 2 start
+# system-design-m28: Lab 2 complete
 
-Starting point for **Module 28, Lab 2: 1-1 Messaging with Delivery Receipts**. MiniChat already sends messages,
-keeps them in an inbox for offline phones, and shows the ticks. What's missing: spotting a message that was sent twice.
+Finished work for **Module 28, Lab 2: 1-1 Messaging with Delivery Receipts**. MiniChat sends messages,
+keeps them in an inbox for offline phones, shows the ticks, and stores a message that was sent twice only once.
 
 ```bash
-git clone -b lab-02-start --single-branch https://github.com/poridhioss/system-design-m28.git
+git clone -b lab-02-complete --single-branch https://github.com/poridhioss/system-design-m28.git
 ```
 
 ## What's inside
