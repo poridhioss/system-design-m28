@@ -1,0 +1,41 @@
+services:
+  redis:
+    image: redis:7.4-alpine
+    command: redis-server --appendonly yes # also write to disk, so a Redis restart loses nothing
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 15
+
+  chat:
+    build: .
+    image: minichat
+    command: node src/chat.js
+    init: true
+    ports:
+      - "8282:3000"
+    environment:
+      REDIS_URL: redis://redis:6379
+    volumes:
+      - ./src:/app/src
+      - ./scripts:/app/scripts
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # A phone in your terminal. Not started by "up"; run one with: docker compose run --rm phone alice bob
+  phone:
+    image: minichat
+    entrypoint: ["node", "scripts/phone.js"]
+    init: true
+    profiles: ["phone"]
+    environment:
+      CHAT_URL: http://chat:3000
+    volumes:
+      - ./src:/app/src
+      - ./scripts:/app/scripts
+
+volumes:
+  redis-data:
